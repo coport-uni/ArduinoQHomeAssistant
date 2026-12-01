@@ -2237,3 +2237,39 @@ Follow-up request (same session): "위치 + Wi-Fi + 신체활동 조합 추천�
 - [x] Install both; send the high-accuracy command once by hand and
       confirm the phone reacts
 - [x] Update the LED4 comment and README that described v1
+
+## 2026-12-02 — Car aircon v3: WiFi departure with a 1-minute hold
+
+Request: "고정밀 자동화를 날리고, 기숙사 출발은 1분 정도면 좋을 것
+같네. 2번은 일단 기숙사 출발처럼 1번처럼 하루 정도 쓰고 걷기 데이터의
+정확도를 보구 개선해보즈"
+
+Why: the car is parked close to both buildings, so a GPS zone exit
+comes too late (or never) for a 20-100 m zone. 14 days of history:
+dorm departures lose XiaomiDorm55 2-4 min before entering the car;
+lab departures lose TP-Link_0624/WUNIST about 1 min before.
+
+- [x] Delete zone_exit_high_accuracy from HA and the repo
+- [ ] away-car-aircon v3: trigger when the SSID changes FROM a dorm
+      SSID (XiaomiDorm55/ASUS_55/ASUS_55_24) or the lab SSID
+      (TP-Link_0624); wait 1 min; fire only if the phone is on none
+      of them and not unavailable/unknown, Android Auto off, aircon
+      off. mode: restart so WiFi flaps restart the minute.
+      WUNIST_AAA stays out (campus-wide).
+- [ ] Install; check with HA's template engine that the conditions
+      evaluate as intended for each SSID (no sensor injection --
+      see LP §99)
+- [ ] After a day of use: compare detected_activity against WiFi and
+      Android Auto to judge walking-detection accuracy and latency
+
+Replay of v3 over 14 days of recorder history (read-only): 34 fires,
+8 followed by a car trip within 20 min (lead 0.3-3.1 min), 26 false
+(4 at ~03:01 from ASUS_55, likely a nightly router reboot; 10 lab
+lunch/afternoon walks; 11 dorm walks). v3 was installed and then
+turned OFF on the board before it ever ran; no car automation is
+active. 7 of the 8 hits fall in 07:30-08:45 (dorm) and 17:00-18:00
+(lab). Proposed to the user: time windows + a one-day notify-only
+trial; awaiting the decision.
+
+- [x] Replay v3 over history before relying on it
+- [ ] User decides: time windows and/or notify-only trial
