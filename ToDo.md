@@ -2289,7 +2289,18 @@ TP-Link_0624 -> 89 %; adding WUNIST_AAA -> 69 %. Precision chosen.
       a push notification on every start; installed and turned on
 - [x] Notification template rendered by HA for both trigger ids
 - [ ] Check live precision from the notifications after a week
-- [ ] Confirm with the user that ASUS_55 is home; fix the LED4 and
-      monitor-plug comments that call it a dorm SSID
+- [x] Confirm with the user that ASUS_55 is home; fix the LED4 and
+      monitor-plug comments that call it a dorm SSID (confirmed
+      2026-12-02; LED4 behaviour unchanged, blue = dorm or home)
 - [ ] After a week of detected_activity data: replay walking-based
       rules to raise recall without losing precision
+
+Follow-up (same session): "본가 맞아 머지도 모두 main에 반영해줘.
+반영된 브랜치는 모두 삭제해서 정리해주ㅏ"
+
+- [ ] Merge #61, #64, #66 into main in order (keep both ToDo blocks
+      on EOF conflicts)
+- [ ] Re-install LED4 and the monitor plug from main so the board
+      matches the merged files
+- [ ] Delete merged branches (local, remote, worktrees); leave the
+      unmerged fix/myhyundai-notification-text work alone

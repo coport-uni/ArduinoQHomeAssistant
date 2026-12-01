@@ -1,16 +1,20 @@
 # Turn LED4 into an indicator of which WiFi the phone is on.
 #
-# Blue is the dorm, which publishes three SSIDs; green is either of
-# the other two regular networks; red means none of them. Red
-# deliberately covers having no WiFi at all -- being away from all
-# three places usually shows up as LTE-only rather than as an unknown
-# SSID, so treating unavailable/unknown as "no known network" is what
-# makes the indicator useful.
+# Blue is a place the user lives: the dorm (XiaomiDorm55) or the family
+# home (ASUS_55 / ASUS_55_24, ~184 km away; confirmed by the user on
+# 2026-12-02 -- earlier versions of this comment called the ASUS pair
+# a dorm router). Green is either of the other two regular networks;
+# red means none of them. Red deliberately covers having no WiFi at
+# all -- being away from all of these places usually shows up as
+# LTE-only rather than as an unknown SSID, so treating
+# unavailable/unknown as "no known network" is what makes the
+# indicator useful.
 #
 # Until 2026-12-02 this list was shared with away-car-aircon.yaml and
 # red meant "the car may be counting down". The aircon automation now
-# keys on GPS zone exits plus activity recognition, so this file is a
-# plain indicator again and its SSID list can change on its own.
+# keys on time-windowed departures from the dorm and home WiFi, so
+# this file is a plain indicator again and its SSID list can change
+# on its own.
 #
 # The SSID comes from the Home Assistant companion app on the phone; it
 # reports "<not connected>" when WiFi is off, which falls into the same
@@ -19,7 +23,7 @@
 # Install with claude_test/ha_add_automation.py.
 alias: Phone WiFi state on LED4
 description: >-
-  LED4 is blue on any of the dorm SSIDs, green on TP-Link_0624 or
+  LED4 is blue on the dorm or home SSIDs, green on TP-Link_0624 or
   WUNIST_AAA, and red on any other network or on no WiFi at all.
 mode: single
 
@@ -45,11 +49,10 @@ conditions: []
 
 actions:
   - choose:
-      - alias: On any of the dorm WiFis
+      - alias: On the dorm or home WiFi
         conditions:
-          # The dorm publishes three SSIDs (the ASUS pair is one
-          # router's 5 GHz and 2.4 GHz radios), and the phone picks
-          # between them on its own, so all three mean "at the dorm".
+          # XiaomiDorm55 is the dorm; the ASUS pair is the family
+          # home's router (5 GHz and 2.4 GHz radios).
           - condition: state
             entity_id: sensor.sm_f966n_wi_fi_connection
             state:

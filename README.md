@@ -181,7 +181,7 @@ Two consequences that surprise R4 users most:
 | `apps/ha-mcu-bridge/` | App Lab app: MCU sketch (LED + pin RPC) + Python MQTT bridge with HA Discovery; `python/led_color.py` holds the colour/brightness maths |
 | `apps/mosquitto/mosquitto.conf` | MQTT broker config (host-local listeners, nothing on the LAN) |
 | `apps/ha-dashboard/unoq-leds.yaml` | Dashboard putting the LED colour/brightness controls on the surface, installed with `claude_test/ha_add_dashboard.py` |
-| `apps/ha-automations/phone-wifi-led4.yaml` | Automation turning LED4 into a phone-WiFi indicator (blue on any of the three dorm SSIDs, green on `TP-Link_0624` or `WUNIST_AAA`, red on any other network or none), installed with `claude_test/ha_add_automation.py` |
+| `apps/ha-automations/phone-wifi-led4.yaml` | Automation turning LED4 into a phone-WiFi indicator (blue on the dorm SSID or the family home's two ASUS SSIDs, green on `TP-Link_0624` or `WUNIST_AAA`, red on any other network or none), installed with `claude_test/ha_add_automation.py` |
 | `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon when the phone leaves the dorm or lab zone, is off that building's WiFi, and starts walking within five minutes, unless Android Auto is connected (v2, 2026-12-02) |
 | `apps/ha-automations/zone-exit-high-accuracy.yaml` | Automation holding the phone's high-accuracy GPS on for five minutes after it leaves the dorm or lab zone |
 | `apps/ha-backup/` | Backup layers (HA daily, weekly microSD copy via a systemd timer, GPG-encrypted snapshots) and how to restore them |

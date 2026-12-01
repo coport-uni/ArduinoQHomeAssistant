@@ -17,15 +17,12 @@
 # below), so adding a plug mid-session leaves it wherever it was until
 # the phone next joins or leaves XiaomiDorm55.
 #
-# Only XiaomiDorm55 counts, even though phone-wifi-led4.yaml treats
-# three SSIDs as "the dorm". Seven days of recorder history say the
-# phone does not actually roam between them: XiaomiDorm55 held 18.79 h
-# while ASUS_55 and ASUS_55_24 held 0.00 h each -- one momentary
-# sample apiece on 2026-09-02 13:42 and nothing else. Widening the set
-# would buy nothing and would keep the monitor powered from the far
-# side of the building. This file therefore does NOT have to be edited
-# in step with the other two; if the phone ever starts settling on the
-# ASUS radios, re-check the recorder before changing that.
+# Only XiaomiDorm55 counts. ASUS_55 and ASUS_55_24, which
+# phone-wifi-led4.yaml also colours blue, are not dorm radios as this
+# comment once assumed: they are the family home's router, ~184 km
+# away (confirmed by the user on 2026-12-02; the phone sits on ASUS_55
+# all weekend). Adding them would power the dorm monitor while the user
+# is at home, so they must stay out.
 #
 # Turning on is immediate: arriving should find the monitor already
 # up. The cost is accepted and measured -- the phone touched
