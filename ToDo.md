@@ -2320,8 +2320,10 @@ TP-Link_0624 -> 89 %; adding WUNIST_AAA -> 69 %. Precision chosen.
 Follow-up (same session): "본가 맞아 머지도 모두 main에 반영해줘.
 반영된 브랜치는 모두 삭제해서 정리해주ㅏ"
 
-- [ ] Merge #61, #64, #66 into main in order (keep both ToDo blocks
-      on EOF conflicts)
+- [x] Merge #61, #64, #66 into main in order (keep both ToDo blocks
+      on EOF conflicts; #61 -> ec56e3f, #64 -> 664632d, #66 lands
+      with this entry; the #64 squash re-added the zone-exit file,
+      removed again)
 - [ ] Re-install LED4 and the monitor plug from main so the board
       matches the merged files
 - [ ] Delete merged branches (local, remote, worktrees); leave the
