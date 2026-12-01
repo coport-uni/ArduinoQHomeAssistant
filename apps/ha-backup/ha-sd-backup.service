@@ -1,0 +1,10 @@
+# Copy the newest HA automatic backup to the microSD (see README.md).
+[Unit]
+Description=Copy the newest Home Assistant backup to the microSD
+RequiresMountsFor=/mnt/sdbackup
+After=home-assistant.service
+
+[Service]
+Type=oneshot
+User=arduino
+ExecStart=/usr/bin/python3 /home/arduino/ha-backup/sd_weekly_backup.py

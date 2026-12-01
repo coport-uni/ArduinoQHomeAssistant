@@ -2184,3 +2184,78 @@ short absences powered and still cuts power during a real absence.
       live config reads `for: 00:10:00` (see LP §2, ToDo#44)
 - [x] Do not inject test values into the SSID sensor to verify: a
       non-dorm value also arms the car aircon (see LP §99, ToDo#50)
+
+## 2026-12-01 — Encrypted HA backups and HA update to 2026.11.3
+
+Request: "현재 HA 세팅이나 자동화 연결장치 정보를 백업하고 가능하다면
+여기 레포에 암호로 보안된 형태로 보관해줘. 일단 HA 업데이트부터
+수행해줘" + "HA 전체 백업 보관은 C와 마이크로 SD카드를 마운트하여
+2중으로 진행하자. 2번은 a로 하고 채팅으로도 알려줘 3번 최신버전으로".
+
+Context: the built-in map shows CARTO's "API KEY REQUIRED" tiles;
+HA fixed it in 2026.9 (frontend #53816). The board's venv is Python
+3.13.5, and every HA release from 2026.3 on requires Python >= 3.14.2,
+so the update needs a new venv. The repo is PUBLIC, so only GPG
+ciphertext goes into it, and the full backup (with the 234 MB
+recorder DB) stays off GitHub.
+
+- [x] Generate a random passphrase; keep it outside the repo
+      (`%USERPROFILE%\.ha_backup_passphrase`) and give it to the user
+- [x] Mount the microSD (/dev/sda1, vfat, empty) at /mnt/sdbackup
+      with a `nofail` fstab entry
+- [x] Build a Python 3.14 venv with uv and install
+      homeassistant==2026.11.3 while the old HA keeps running
+- [x] Stop HA; snapshot all of ha_config (DB included, HA's own
+      backups/ excluded) while nothing writes to it
+- [x] Encrypt the snapshot (gpg AES256); store it on C: and on the
+      microSD, and check both copies' hashes
+- [x] Commit an encrypted config-only archive (no DB/logs) under
+      backups/ha/ with a restore README
+- [x] Point home-assistant.service at the new venv via a systemd
+      drop-in (rollback = remove the drop-in); start HA
+- [x] Verify: version, log errors, 4 automations, MyHyundai, Tapo,
+      MQTT LEDs, mobile_app sensors, map tiles without watermark
+- [x] Record the Python 3.14 requirement in LearnedPatterns.md
+
+Follow-up request (same session): "업데이트된 이후엔 micro SD 카드에 매주
+자동 누적 백업을 하도록 설정하고 1달이상 지난 데이터는 삭제하도록
+자동화를 구현해줘."
+
+HA already writes a daily automatic backup (DB included, encrypted
+with HA's own backup password, 3 copies kept in ha_config/backups/).
+The weekly job copies the newest one to the microSD, where copies
+accumulate, and prunes copies older than 30 days.
+
+- [x] Add apps/ha-backup/sd_weekly_backup.py: refuse to run unless
+      /mnt/sdbackup is a mountpoint, copy the newest automatic backup
+      (must be < 2 days old), verify the size, prune > 30 days, and
+      raise a persistent notification in HA on any failure
+- [x] systemd service + weekly timer (Sun 06:00 KST, Persistent=true)
+- [x] Install after the update, run once by hand, check the SD copy
+
+Follow-up request (same session): "새 HA에 백업을 적용해서 복구하는 것도
+진행해줘. 그 이후 충전기 플러그를 2분간 끄고 켜서 작동을 검증해줘"
+
+Interpreted as: start the new HA from the restored encrypted snapshot
+rather than the live directory, proving the backup restores end to
+end; the original directory is kept as ha_config.pre-restore.
+
+- [x] Decrypt the C: copy of the snapshot on the board, move the live
+      ha_config aside, extract the snapshot in its place, compare file
+      lists, and start HA 2026.11.3 on it
+- [x] Turn switch.dormtapo2 (charger) off for 2 minutes, then on;
+      confirm both state changes and the power reading
+
+Follow-up request (same session): "위치 + Wi-Fi + 신체활동 조합 추천은
+괜찮은 것 같아 영역반경은 아직 수정하지않았지만 HA 백업 복구이후에 이
+자동화도 적용해줘. 영역 이탈 (기숙사/연구실) 시에, 이탈된 후 5부간은
+고정밀GPS를 켜는 자동화도 가능한지 확인해줘"
+
+- [x] away-car-aircon.yaml v2: zone leave (gisugsa/yeongusil) + not on
+      that building's WiFi + Android Auto off + walking within 5 min
+      (WUNIST_AAA no longer used)
+- [x] zone-exit-high-accuracy.yaml: `command_high_accuracy_mode`
+      turn_on on zone leave, turn_off 5 min later (mode: restart)
+- [x] Install both; send the high-accuracy command once by hand and
+      confirm the phone reacts
+- [x] Update the LED4 comment and README that described v1

@@ -166,6 +166,7 @@ Two consequences that surprise R4 users most:
 | LED4 red covers the aircon trigger | Every SSID walked on hardware: the three dorm SSIDs → blue, `TP-Link_0624` and `WUNIST_AAA` → green, `CafeWiFi` → red. `unavailable` and `unknown` also show red but do not start the car, so every countdown runs under a red LED while not every red LED is a countdown. The aircon truth table agrees on all of them, and the near-miss `ASUS_5` correctly reads as unknown — matching is exact-string, not prefix |
 | Live vehicle command, end to end | `switch.myhyundai_aircon` turned the real car's aircon on: `last_result=success`, vehicle notification `공조가 켜졌습니다.`, `binary_sensor.myhyundai_climate_running=on`. The first attempt failed and exposed three separate widget-availability faults (issue #49), all now self-healed by the recipe |
 | Car aircon on leaving every known WiFi | Trigger and debounce proved with a probe automation that logs instead of commanding the car: a 30 s blip did not fire, a sustained absence fired at T+120 s exactly (12:58:18 → 13:00:18). Truth table evaluated by HA's own template engine: the three known SSIDs, `unavailable` and `unknown` → no; `<not connected>` and an unseen SSID → yes |
+| HA 2026.2.3 → 2026.11.3 via restore | Python 3.14 venv built beside the 3.13 one; HA stopped, `ha_config` snapshotted, GPG-encrypted to the PC and the microSD (hashes match), then restored from the PC copy: decrypted SHA-256 identical, 115-file list identical, recorder DB byte-identical. All 115 pre-update entities present and none unavailable; CARTO removed from the frontend in favour of the `map_tiles` OSM proxy; charger plug off 2 min / on: 14.2 W → 0.0 W → 14.1 W |
 
 ## Repository layout
 
@@ -181,7 +182,10 @@ Two consequences that surprise R4 users most:
 | `apps/mosquitto/mosquitto.conf` | MQTT broker config (host-local listeners, nothing on the LAN) |
 | `apps/ha-dashboard/unoq-leds.yaml` | Dashboard putting the LED colour/brightness controls on the surface, installed with `claude_test/ha_add_dashboard.py` |
 | `apps/ha-automations/phone-wifi-led4.yaml` | Automation turning LED4 into a phone-WiFi indicator (blue on any of the three dorm SSIDs, green on `TP-Link_0624` or `WUNIST_AAA`, red on any other network or none), installed with `claude_test/ha_add_automation.py` |
-| `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon once the phone has been off every known WiFi for two minutes |
+| `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon when the phone leaves the dorm or lab zone, is off that building's WiFi, and starts walking within five minutes, unless Android Auto is connected (v2, 2026-12-02) |
+| `apps/ha-automations/zone-exit-high-accuracy.yaml` | Automation holding the phone's high-accuracy GPS on for five minutes after it leaves the dorm or lab zone |
+| `apps/ha-backup/` | Backup layers (HA daily, weekly microSD copy via a systemd timer, GPG-encrypted snapshots) and how to restore them |
+| `backups/ha/` | GPG-encrypted config-only archive (no DB); the passphrase lives outside the repo |
 | `apps/ha-automations/myhyundai-failure-alert.yaml` | Automation pushing a notification when `sensor.myhyundai_last_result` turns `failure`, so a silently broken vehicle command path cannot go unnoticed |
 | `claude_test/` | Working diagnostic scripts (subnet Tapo probe, HA onboarding/auth/registration, toggle tester) — each documented in its README |
 | `external/CommonClaude` | Shared engineering conventions (git submodule) |
