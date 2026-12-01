@@ -2162,3 +2162,25 @@ throughout and was never commanded.
 Note for whoever merges: this branch and
 `feature/register-new-tapo-plugs` (PR #53) both append to `ToDo.md`,
 so the second merge will conflict at EOF. Keep both blocks.
+
+## 2026-12-01 — Lengthen the monitor plug off-hold to 10 minutes
+
+Request: "2번에서 2분을 10분간으로 늘려줘" -- in
+`apps/ha-automations/dorm-monitor-plug.yaml`, wait 10 minutes instead
+of 2 after the phone leaves XiaomiDorm55 before switching off
+switch.dormtapo1 and switch.dormtapo3.
+
+Why: stepping away from the desk for a few minutes currently cuts the
+monitor, which is inconvenient on return. A 10-minute hold keeps
+short absences powered and still cuts power during a real absence.
+
+- [x] Change the `left` trigger's `for:` from 00:02:00 to 00:10:00
+- [x] Update the description, the `choose` alias, and the header
+      comment that explains the 2-minute choice
+- [x] Leave the immediate turn-on, the unavailable/unknown exclusion
+      and the missing start trigger untouched; the car aircon (2 min)
+      and LED4 automations keep their own timings
+- [x] Install with claude_test/ha_add_automation.py and confirm the
+      live config reads `for: 00:10:00` (see LP §2, ToDo#44)
+- [x] Do not inject test values into the SSID sensor to verify: a
+      non-dorm value also arms the car aircon (see LP §99, ToDo#50)
