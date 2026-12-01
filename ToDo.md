@@ -2259,3 +2259,72 @@ Follow-up request (same session): "위치 + Wi-Fi + 신체활동 조합 추천�
 - [x] Install both; send the high-accuracy command once by hand and
       confirm the phone reacts
 - [x] Update the LED4 comment and README that described v1
+
+## 2026-12-02 — Car aircon v3: WiFi departure with a 1-minute hold
+
+Request: "고정밀 자동화를 날리고, 기숙사 출발은 1분 정도면 좋을 것
+같네. 2번은 일단 기숙사 출발처럼 1번처럼 하루 정도 쓰고 걷기 데이터의
+정확도를 보구 개선해보즈"
+
+Why: the car is parked close to both buildings, so a GPS zone exit
+comes too late (or never) for a 20-100 m zone. 14 days of history:
+dorm departures lose XiaomiDorm55 2-4 min before entering the car;
+lab departures lose TP-Link_0624/WUNIST about 1 min before.
+
+- [x] Delete zone_exit_high_accuracy from HA and the repo
+- [ ] away-car-aircon v3: trigger when the SSID changes FROM a dorm
+      SSID (XiaomiDorm55/ASUS_55/ASUS_55_24) or the lab SSID
+      (TP-Link_0624); wait 1 min; fire only if the phone is on none
+      of them and not unavailable/unknown, Android Auto off, aircon
+      off. mode: restart so WiFi flaps restart the minute.
+      WUNIST_AAA stays out (campus-wide).
+- [ ] Install; check with HA's template engine that the conditions
+      evaluate as intended for each SSID (no sensor injection --
+      see LP §99)
+- [ ] After a day of use: compare detected_activity against WiFi and
+      Android Auto to judge walking-detection accuracy and latency
+
+Replay of v3 over 14 days of recorder history (read-only): 34 fires,
+8 followed by a car trip within 20 min (lead 0.3-3.1 min), 26 false
+(4 at ~03:01 from ASUS_55, likely a nightly router reboot; 10 lab
+lunch/afternoon walks; 11 dorm walks). v3 was installed and then
+turned OFF on the board before it ever ran; no car automation is
+active. 7 of the 8 hits fall in 07:30-08:45 (dorm) and 17:00-18:00
+(lab). Proposed to the user: time windows + a one-day notify-only
+trial; awaiting the decision.
+
+- [x] Replay v3 over history before relying on it
+- [ ] User decides: time windows and/or notify-only trial
+
+Follow-up (same session): "지금 14일 센서 데이터를 바탕으로 이를 90%
+이상으로 잡을 수 있는 로직을 추천해줘" -> "정밀도가 더 와닿는 지표인 것
+같네. 이를 우선시해줘".
+
+Finding: ASUS_55 is not the dorm but a place ~184 km away (weekends;
+Monday 04:53 departures). Rule sets replayed over 14 days (22 trips):
+dorm 07:30-08:45 Mon-Fri + home 04:00-06:00 -> 6 fires, 6 real
+(precision 100 %, recall 6/22, lead 0.3-3.1 min); adding lab
+TP-Link_0624 -> 89 %; adding WUNIST_AAA -> 69 %. Precision chosen.
+
+- [x] User decides: precision first (dorm + home windows, no lab)
+- [x] v3 rewritten with trigger ids, time windows after the hold, and
+      a push notification on every start; installed and turned on
+- [x] Notification template rendered by HA for both trigger ids
+- [ ] Check live precision from the notifications after a week
+- [x] Confirm with the user that ASUS_55 is home; fix the LED4 and
+      monitor-plug comments that call it a dorm SSID (confirmed
+      2026-12-02; LED4 behaviour unchanged, blue = dorm or home)
+- [ ] After a week of detected_activity data: replay walking-based
+      rules to raise recall without losing precision
+
+Follow-up (same session): "본가 맞아 머지도 모두 main에 반영해줘.
+반영된 브랜치는 모두 삭제해서 정리해주ㅏ"
+
+- [x] Merge #61, #64, #66 into main in order (keep both ToDo blocks
+      on EOF conflicts; #61 -> ec56e3f, #64 -> 664632d, #66 lands
+      with this entry; the #64 squash re-added the zone-exit file,
+      removed again)
+- [ ] Re-install LED4 and the monitor plug from main so the board
+      matches the merged files
+- [ ] Delete merged branches (local, remote, worktrees); leave the
+      unmerged fix/myhyundai-notification-text work alone
