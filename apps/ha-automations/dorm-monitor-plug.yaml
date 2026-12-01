@@ -30,10 +30,13 @@
 # each of those now flicks the monitor on for the length of the
 # off-hold.
 #
-# Turning off waits two minutes because the phone genuinely drops the
-# network and comes back: the shortest real excursion in the week was
-# 0.1 min (6 s). Two minutes clears that by a wide margin while still
-# cutting power well inside any real absence.
+# Turning off waits ten minutes. The phone genuinely drops the network
+# and comes back -- the shortest real excursion in the week was
+# 0.1 min (6 s) -- but the hold is sized for the user, not the radio:
+# the original two minutes cut the monitor whenever the user stepped
+# away from the desk briefly, which was inconvenient on return
+# (issue #60). Ten minutes keeps short absences powered and still
+# cuts power during a real absence.
 #
 # `unavailable` and `unknown` are excluded from the off path on
 # purpose. They mean the companion app stopped reporting -- phone
@@ -54,7 +57,7 @@ alias: Monitor plug on the dorm WiFi
 description: >-
   Turns the monitor's plug and DormTapo3 on the moment the phone joins
   XiaomiDorm55, and off once the phone has been off that network for
-  two minutes.
+  ten minutes.
 mode: single
 
 triggers:
@@ -69,7 +72,7 @@ triggers:
     value_template: >-
       {{ states('sensor.sm_f966n_wi_fi_connection') not in
          ['XiaomiDorm55', 'unavailable', 'unknown'] }}
-    for: "00:02:00"
+    for: "00:10:00"
     id: left
 
 conditions: []
@@ -86,7 +89,7 @@ actions:
               entity_id:
                 - switch.dormtapo1
                 - switch.dormtapo3
-      - alias: Phone has been off the dorm WiFi for two minutes
+      - alias: Phone has been off the dorm WiFi for ten minutes
         conditions:
           - condition: trigger
             id: left
