@@ -9,7 +9,9 @@ from custom_components.myhyundai_aircon.adb_client import AdbClient  # noqa: E40
 from custom_components.myhyundai_aircon.executor import SequenceExecutor  # noqa: E402
 from custom_components.myhyundai_aircon.recipe import load_recipe  # noqa: E402
 
-RECIPE = Path("/tmp/mh_test/custom_components/myhyundai_aircon/recipes/default.json")
+RECIPE = Path(
+    "/tmp/mh_test/custom_components/myhyundai_aircon/recipes/default.json"
+)
 
 
 async def focus(client: AdbClient) -> str:
