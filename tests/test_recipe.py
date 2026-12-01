@@ -46,9 +46,13 @@ def test_shipped_default_recipe_is_complete() -> None:
     """
     recipe = load_recipe(COMPONENT_DIR / "recipes" / "default.json")
     assert recipe.package == "com.hyundai.oneapp.kr"
+    # MyHyundai 1.7.4 removed the widget's OFF button and the app
+    # refuses to open under USB debugging, so no aircon_off ships;
+    # the switch then resets locally and the car's own 10-minute
+    # limit ends the climate.
+    assert "aircon_off" not in recipe.sequences
     for name, target, success in (
         ("aircon_on", "공조 켜기", "공조가 켜졌습니다"),
-        ("aircon_off", "공조 끄기", "공조가 꺼졌습니다"),
     ):
         sequence = recipe.sequences[name]
         assert not sequence.has_placeholders

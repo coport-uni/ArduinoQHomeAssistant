@@ -168,6 +168,7 @@ Note: because of the cooldown guard, turning the switch OFF within
 | `E_DEVICE_OFFLINE` | ADB unreachable | via coordinator backoff |
 | `E_SCREEN_MISMATCH` | resolution differs from baseline — phone probably unfolded | no |
 | `E_SESSION_EXPIRED` | login screen detected (needs `login_markers`, see §8) | no |
+| `E_DEVICE_LOCKED` | a PIN/pattern lock screen is up -- unlock the phone and set Lock screen to None | no |
 | `E_UNKNOWN_SCREEN` | expected UI node not found | no (dump saved) |
 | `E_TIMEOUT` | no result notification in time | yes — force-stops the app first |
 | `E_VEHICLE_FAIL` | failure notification received | yes — after `retry_gap_sec` |
@@ -197,12 +198,18 @@ XML+PNG pair named `fail-<sequence>-<attempt>`.
 `recipes/default.json` currently encodes (all values read from the
 real device, never guessed):
 
-- `aircon_on` / `aircon_off`: wake → HOME → wait for the launcher →
-  wait for + tap the widget button matched by
-  `content_desc: "공조 켜기" / "공조 끄기"` (the widget exposes no
-  resource-ids) → await the result notification
-  (`공조가 켜졌습니다` / `공조가 꺼졌습니다`, 60 s). No confirm
-  popup exists.
+- `aircon_on`: `ensure_home` (wake, clear the shade or a non-secure
+  keyguard, HOME/BACK until the launcher has focus; a PIN lock fails
+  fast with `E_DEVICE_LOCKED`) → wait for + tap the widget button
+  matched by `content_desc: "공조 켜기"` (the widget exposes no
+  resource-ids) → await the result notification (`공조가 켜졌습니다`,
+  60 s). No confirm popup exists.
+- **No `aircon_off` since MyHyundai 1.7.4.** The update removed the
+  widget's `공조 끄기` button (tapping `공조 켜기` while climate runs
+  just sends ON again), and the app itself refuses to open while USB
+  debugging is on. Turning the switch OFF therefore only resets it
+  in Home Assistant, with a warning in the log; the vehicle ends
+  climate on its own after its 10-minute limit.
 - Two values are still unobserved and can be filled later by
   editing the JSON only:
   - **Failure texts (U6)**: when a run ever fails for real (doors
@@ -214,8 +221,8 @@ real device, never guessed):
     `capture_dump` on the login screen and put a distinctive
     string into `login_markers` so runs fail fast with
     `E_SESSION_EXPIRED` instead of timing out.
-- Widget button reference (from the 2026-09-01 dump):
-  `공조 켜기`, `공조 끄기`, `문 잠금`, `충전 시작` — door lock and
+- Widget button reference (1.7.4, from the 2026-12-01 dump):
+  `공조 켜기`, `문 잠금`, `충전 시작`, `충전 종료` — door lock and
   charging sequences can be added the same way.
 
 ## 9. Operational caveats (spec §15)

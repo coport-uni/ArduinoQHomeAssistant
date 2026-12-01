@@ -2162,3 +2162,84 @@ throughout and was never commanded.
 Note for whoever merges: this branch and
 `feature/register-new-tapo-plugs` (PR #53) both append to `ToDo.md`,
 so the second merge will conflict at EOF. Keep both blocks.
+
+## 2026-12-01 — Phone-state recovery and aircon_off for app 1.7.4
+
+Request: "2,3번 진행해보자. 만약 폰이 원하는 상태가 아닐때 adb를 써서
+원복하는 방법도 가능할까?" -- (2) the `E_UNKNOWN_SCREEN` runs with
+NotificationShade focus, (3) `aircon_off` on the 1.7.4 widget, plus
+an ADB-driven recovery when the phone is not in the expected state.
+
+Findings:
+- Root cause of (2): the phone has a **PIN** lock
+  (`dumpsys lock_settings` -> `CredentialType: PIN`), contrary to the
+  guide's required "None". Whenever the screen turns off, wake + HOME
+  lands on the keyguard / `Bouncer`, and the uiautomator dump holds
+  only SystemUI/AOD nodes -- exactly the 13 retained failure dumps
+  from 11-27 to 11-30 (black screenshot, `keyguard_root_view`).
+  Reproduced live with KEYCODE_SLEEP -> WAKEUP -> HOME. `wm
+  dismiss-keyguard`, a swipe-up, and HOME cannot pass a PIN.
+- The live probe left the phone locked: it needs a manual unlock
+  before any automation can work again.
+- (3): the 1.7.4 widget (same instance, id 8, not re-added) exposes
+  `공조 켜기`, `문 잠금`, `충전 시작`, `충전 종료` -- no `공조 끄기`.
+  The app itself is still blocked by the USB-debugging dialog
+  (LP §3), so there is no in-app off path over ADB.
+
+- [x] Find the cause of the NotificationShade `E_UNKNOWN_SCREEN` runs
+- [ ] User unlocks the phone and decides: remove the PIN (guide
+      requirement) or keep it
+- [ ] Add an `ensure_home` recovery step: wake, collapse the shade,
+      dismiss a non-secure keyguard, BACK/HOME until the launcher has
+      focus, and fail fast with a clear code when a secure lock is up
+- [ ] Observe the widget while climate runs (needs one approved ON)
+      to find out whether `켜기` toggles or off is gone for good
+
+Update 2026-12-01 23:30 KST (user: "123 모두 해줘", phone unlocked by
+the user first):
+
+- (1) Remove the PIN: cannot be done over ADB without the PIN itself
+  (`lock_settings clear` needs `--old`). Left to the owner on the
+  phone: Settings > Lock screen > Screen lock type > None.
+- (2) Stay awake: `stay_on_while_plugged_in` was already 15 (AC, USB,
+  wireless, dock). `svc power stayon true` changed nothing, so the
+  11-26 screen-off came from a power-key press or a lost charge, not
+  the setting.
+- (3) Two approved live widget taps while climate was running: the
+  first gave `공조가 켜졌습니다.`, the second gave the same push again.
+  After a data refresh (23:19 기준) the widget still read `켜기`. In
+  1.7.4 the widget can only send ON; there is no OFF on the widget,
+  and the app is still blocked by the USB-debugging dialog.
+- USB debugging must stay on: the link is legacy `adb tcpip` (adbd on
+  :5555 with `adb_enabled=1`, `adb_wifi_enabled=0`), and turning USB
+  debugging off kills adbd. Android "Wireless debugging" needs TLS
+  pairing, which `adb_shell` 0.4.4 does not implement.
+
+- [x] Add `ensure_home` (wake, keyguard check, `wm dismiss-keyguard`,
+      `cmd statusbar collapse`, HOME, BACK, 3 rounds) with
+      `E_DEVICE_LOCKED` for a secure lock; used by all three recipe
+      sequences and the vehicle-data poll. 4 tests; 61 pass in
+      `ha_test_venv`.
+- [x] Live check on the phone (claude_test/debug_ensure_home.py):
+      Settings app, Settings + shade, quick settings all return to
+      the launcher.
+- [x] Observe the widget while climate runs
+- [ ] Owner removes the PIN on the phone
+- [ ] Decide what `switch.turn_off` should do now that no OFF path
+      exists (user decision)
+
+Update 2026-12-02 KST -- user removed the PIN and chose option A
+("A로 하자") for `switch.turn_off`:
+
+- [x] Owner removed the PIN: `CredentialType: NONE`,
+      `lock_settings get-disabled` -> true. Live check with
+      claude_test/debug_ensure_home.py: screen off (KEYCODE_SLEEP)
+      alone and with Settings in front both recover to the launcher
+      (previously stuck on the keyguard), plus the three earlier
+      states.
+- [x] Option A: drop `aircon_off` from `recipes/default.json`. The
+      switch already resets locally with a warning when no runnable
+      `aircon_off` exists (spec §6.1), so no Python change.
+      `test_recipe` asserts its absence; guide §6/§8 updated. Live:
+      `reload_recipe` + `switch.turn_off` logged the warning, ran no
+      sequence, and left the switch `off` with no error.

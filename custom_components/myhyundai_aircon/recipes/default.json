@@ -13,7 +13,7 @@
           "action": "assert_screen"
         },
         {
-          "action": "wake"
+          "action": "ensure_home"
         },
         {
           "action": "launch_app",
@@ -25,13 +25,7 @@
           "seconds": 8
         },
         {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
+          "action": "ensure_home"
         },
         {
           "action": "tap_ratio",
@@ -73,7 +67,7 @@
       "description": "위젯의 기준시각/새로고침 영역 탭 — 최신 차량 데이터 강제 갱신. 명령이 아닌 데이터 조회이며, 차량 텔레매틱스 조회가 발생할 수 있음(사용자 승인됨).",
       "steps": [
         {
-          "action": "wake"
+          "action": "ensure_home"
         },
         {
           "action": "launch_app",
@@ -85,13 +79,7 @@
           "seconds": 8
         },
         {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
+          "action": "ensure_home"
         },
         {
           "action": "tap_ratio",
@@ -130,69 +118,6 @@
             "package": "com.hyundai.oneapp.kr"
           },
           "timeout": 25
-        }
-      ]
-    },
-    "aircon_off": {
-      "description": "홈 화면 위젯의 공조 끄기 버튼 탭(U7: 위젯에 끄기 버튼 존재 확인됨). 성공 알림 '공조가 꺼졌습니다.' 실측 확정.",
-      "steps": [
-        {
-          "action": "assert_screen"
-        },
-        {
-          "action": "wake"
-        },
-        {
-          "action": "launch_app",
-          "package": "com.hyundai.oneapp.kr",
-          "optional": true
-        },
-        {
-          "action": "sleep",
-          "seconds": 8
-        },
-        {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
-        },
-        {
-          "action": "tap_ratio",
-          "x": 0.5,
-          "y": 0.52,
-          "optional": true
-        },
-        {
-          "action": "sleep",
-          "seconds": 1
-        },
-        {
-          "action": "wait_node",
-          "match": {
-            "content_desc": "공조 끄기",
-            "package": "com.hyundai.oneapp.kr"
-          },
-          "timeout": 5
-        },
-        {
-          "action": "tap_node",
-          "match": {
-            "content_desc": "공조 끄기",
-            "package": "com.hyundai.oneapp.kr"
-          },
-          "timeout": 5
-        },
-        {
-          "action": "await_notification",
-          "success_contains": [
-            "공조가 꺼졌습니다"
-          ],
-          "failure_contains": [],
-          "timeout": 60
         }
       ]
     }
