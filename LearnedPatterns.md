@@ -219,6 +219,16 @@ detection, #2 reproducibility guide, #3 WiFi + VS Code Remote-SSH,
   updates; check `dumpsys package <pkg> | grep lastUpdateTime` first
   when a working recipe suddenly stops matching. (from ToDo#49)
 
+- **Problem**: HA-driven `aircon_on` runs failed with a bare
+  `E_TIMEOUT` although a MyHyundai push landed ~3 s after each tap,
+  so nobody could tell what the car had answered. **Cause**: The
+  await step threw away any new notification that matched neither
+  `success_contains` nor `failure_contains`. **Fix**: On timeout,
+  put the text of every new record into the error message and
+  `last_notification_text` (PR for #57). **Rule**: Never discard an
+  unmatched result signal; always surface it in the failure so the
+  next real failure names its own marker. (from ToDo 2026-12-01)
+
 ## §4. Workflow Lessons
 
 - **Problem**: CLAUDE.md §4 requires GitHub issue/branch/PR but the repo
