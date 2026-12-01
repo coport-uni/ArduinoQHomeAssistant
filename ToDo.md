@@ -2227,3 +2227,19 @@ the user first):
 - [ ] Owner removes the PIN on the phone
 - [ ] Decide what `switch.turn_off` should do now that no OFF path
       exists (user decision)
+
+Update 2026-12-02 KST -- user removed the PIN and chose option A
+("A로 하자") for `switch.turn_off`:
+
+- [x] Owner removed the PIN: `CredentialType: NONE`,
+      `lock_settings get-disabled` -> true. Live check with
+      claude_test/debug_ensure_home.py: screen off (KEYCODE_SLEEP)
+      alone and with Settings in front both recover to the launcher
+      (previously stuck on the keyguard), plus the three earlier
+      states.
+- [x] Option A: drop `aircon_off` from `recipes/default.json`. The
+      switch already resets locally with a warning when no runnable
+      `aircon_off` exists (spec §6.1), so no Python change.
+      `test_recipe` asserts its absence; guide §6/§8 updated. Live:
+      `reload_recipe` + `switch.turn_off` logged the warning, ran no
+      sequence, and left the switch `off` with no error.

@@ -120,63 +120,6 @@
           "timeout": 25
         }
       ]
-    },
-    "aircon_off": {
-      "description": "홈 화면 위젯의 공조 끄기 버튼 탭(U7: 위젯에 끄기 버튼 존재 확인됨). 성공 알림 '공조가 꺼졌습니다.' 실측 확정.",
-      "steps": [
-        {
-          "action": "assert_screen"
-        },
-        {
-          "action": "ensure_home"
-        },
-        {
-          "action": "launch_app",
-          "package": "com.hyundai.oneapp.kr",
-          "optional": true
-        },
-        {
-          "action": "sleep",
-          "seconds": 8
-        },
-        {
-          "action": "ensure_home"
-        },
-        {
-          "action": "tap_ratio",
-          "x": 0.5,
-          "y": 0.52,
-          "optional": true
-        },
-        {
-          "action": "sleep",
-          "seconds": 1
-        },
-        {
-          "action": "wait_node",
-          "match": {
-            "content_desc": "공조 끄기",
-            "package": "com.hyundai.oneapp.kr"
-          },
-          "timeout": 5
-        },
-        {
-          "action": "tap_node",
-          "match": {
-            "content_desc": "공조 끄기",
-            "package": "com.hyundai.oneapp.kr"
-          },
-          "timeout": 5
-        },
-        {
-          "action": "await_notification",
-          "success_contains": [
-            "공조가 꺼졌습니다"
-          ],
-          "failure_contains": [],
-          "timeout": 60
-        }
-      ]
     }
   }
 }

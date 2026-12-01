@@ -30,6 +30,12 @@ async def main() -> None:
             "cmd statusbar expand-notifications",
         ],
         "quick settings expanded": ["cmd statusbar expand-settings"],
+        # Safe only while the phone has no PIN; with one this locks it.
+        "screen off (sleep)": ["input keyevent KEYCODE_SLEEP"],
+        "screen off + settings": [
+            "am start -a android.settings.SETTINGS",
+            "input keyevent KEYCODE_SLEEP",
+        ],
     }
     for name, setup in scenarios.items():
         for command in setup:
