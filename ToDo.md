@@ -2273,3 +2273,23 @@ trial; awaiting the decision.
 
 - [x] Replay v3 over history before relying on it
 - [ ] User decides: time windows and/or notify-only trial
+
+Follow-up (same session): "지금 14일 센서 데이터를 바탕으로 이를 90%
+이상으로 잡을 수 있는 로직을 추천해줘" -> "정밀도가 더 와닿는 지표인 것
+같네. 이를 우선시해줘".
+
+Finding: ASUS_55 is not the dorm but a place ~184 km away (weekends;
+Monday 04:53 departures). Rule sets replayed over 14 days (22 trips):
+dorm 07:30-08:45 Mon-Fri + home 04:00-06:00 -> 6 fires, 6 real
+(precision 100 %, recall 6/22, lead 0.3-3.1 min); adding lab
+TP-Link_0624 -> 89 %; adding WUNIST_AAA -> 69 %. Precision chosen.
+
+- [x] User decides: precision first (dorm + home windows, no lab)
+- [x] v3 rewritten with trigger ids, time windows after the hold, and
+      a push notification on every start; installed and turned on
+- [x] Notification template rendered by HA for both trigger ids
+- [ ] Check live precision from the notifications after a week
+- [ ] Confirm with the user that ASUS_55 is home; fix the LED4 and
+      monitor-plug comments that call it a dorm SSID
+- [ ] After a week of detected_activity data: replay walking-based
+      rules to raise recall without losing precision

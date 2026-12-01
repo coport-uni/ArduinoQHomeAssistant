@@ -307,6 +307,18 @@ detection, #2 reproducibility guide, #3 WiFi + VS Code Remote-SSH,
   Always give an automation that runs unattended a way to complain;
   an error sensor nobody reads is not an alert. (from ToDo#49)
 
+- **Problem**: A WiFi-departure trigger for the car aircon looked
+  right on paper but would have started the car about twice a day.
+  **Cause**: Leaving a building's WiFi is the same signal for walking
+  to lunch, walking to the car, and a router rebooting at 03:00; and
+  ASUS_55, assumed to be a dorm radio, was really a place 184 km away.
+  **Fix**: Replay each candidate rule over the recorder history
+  (WiFi + Android Auto as ground truth) and keep only the routine,
+  time-windowed departures: 6/6 real. **Rule**: Always replay an
+  automation with a physical action over at least two weeks of
+  recorder history and report its precision before enabling it.
+  (from ToDo 2026-12-02 car aircon v3)
+
 ## §5. Environment Specifics
 
 - **Problem**: Assumed USB was required to flash the UNO Q's MCU.

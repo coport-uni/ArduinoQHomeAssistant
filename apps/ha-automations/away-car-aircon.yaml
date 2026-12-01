@@ -1,41 +1,48 @@
-# Start the car's aircon when the phone walks off the dorm or lab WiFi.
+# Start the car's aircon when the phone walks off the dorm or home WiFi
+# at a time of day when that departure means a drive.
 #
-# Version 3 (2026-12-02). History of the trigger:
+# Version 3 (2026-12-02), tuned for precision: when it fires, the user
+# should really be walking to the car. History of the trigger:
 #
 # - v1 fired after two minutes on none of five "known" SSIDs. The
 #   campus-wide WUNIST_AAA had to be "known" because the phone sits on
 #   it at the lab, which hid every walk across campus; the car's own
 #   WiFi was not known, so it also fired after parking.
 # - v2 used GPS zone exits. The car is parked close to both
-#   buildings, so with 20-55 m zones and ~100 m fixes the exit came
-#   too late or not at all, and a larger zone would swallow the
-#   parking spot.
+#   buildings, so the exit came too late or not at all.
+# - v3 without time limits (any departure from a place SSID) was
+#   replayed over 14 days of recorder history before going live: 34
+#   fires, only 8 before a car trip. Walking to lunch and a router
+#   reboot at ~03:00 every night look exactly like leaving for the car.
 #
-# v3 keys on the departure itself: the SSID changing away from a
-# building's own network. Fourteen days of recorder history before
-# each car trip: the dorm WiFi drops 2-4 min before the phone joins
-# Android Auto, the lab WiFi about 1 min before. WUNIST_AAA stays out
-# of the list -- it is everywhere on campus and flaps on and off
-# constantly, so leaving it says nothing.
+# The replay showed that the reliable departures are routine ones:
 #
-# The one-minute hold filters WiFi flaps: the phone drops a network
-# for seconds at a time while sitting still. mode: restart makes
-# every new departure restart the minute, so a flap back onto the
-# building WiFi and off again never fires early. Roaming between the
-# dorm's three SSIDs is a change *from* one of them, but the check
-# after the hold sees a building SSID and stops.
+# - Dorm -> lab, weekday mornings: XiaomiDorm55 drops 1-4 min before
+#   the phone joins Android Auto. Window 07:30-08:45, Mon-Fri.
+# - Home -> campus, before dawn: ASUS_55 is not the dorm but a place
+#   ~184 km away where the phone spends weekends; the drive back
+#   leaves around 04:53. Window 04:00-06:00, any day. ASUS_55_24 is
+#   assumed to be the same router's 2.4 GHz radio (unseen in 14 days).
 #
-# `unavailable`/`unknown` after the hold also stop it: they mean the
-# companion app or HA stopped reporting (an HA restart passes through
-# them), not that anyone left. Android Auto is the "already in the
-# car" signal -- it matched all 29 car-WiFi sessions in 14 days -- and
-# is checked after the hold, since a lab departure reaches the car in
-# about a minute.
+# Replayed with exactly these rules: 6 fires, 6 car trips within
+# 20 min (precision 100 %, lead 0.3-3.1 min). Recall is 6/22: lab
+# departures were left out on purpose -- the phone usually stays on
+# WUNIST_AAA right up to the car, and adding the lab cost precision
+# (89 % with TP-Link_0624, 69 % with WUNIST_AAA). Trips that start
+# away from any WiFi cannot be seen at all.
 #
-# Activity recognition is not used yet. Its data starts on 2026-12-01;
-# after a day of v3 it will be compared against WiFi and Android Auto
-# to see whether "started walking" can move the trigger earlier
-# (issue #65).
+# The one-minute hold filters WiFi flaps; mode: restart makes every
+# new departure restart the minute. The departure's source SSID is
+# taken from the trigger, so a flap that ends on another network
+# still counts against the network that was left.
+#
+# `unavailable`/`unknown` after the hold stop it: they mean the
+# companion app or HA stopped reporting, not that anyone left.
+# Android Auto is the "already in the car" signal (it matched all 29
+# car-WiFi sessions in 14 days).
+#
+# Every start also pushes a notification, so the live precision can be
+# checked against the replay (issue #65).
 #
 # The switch carries its own guards -- a 40 % vehicle battery floor, a
 # 10-minute auto-off and a 60-second cooldown -- and failures land in
@@ -43,26 +50,47 @@
 # pushes to the phone.
 #
 # Install with claude_test/ha_add_automation.py --id away_car_aircon.
-alias: Car aircon when the phone leaves the dorm or lab WiFi
+alias: Car aircon on a routine departure from the dorm or home
 description: >-
   Turns the vehicle aircon on one minute after the phone leaves the
-  dorm or lab WiFi, if it has not come back, is not on Android Auto,
-  and the aircon is off.
+  dorm WiFi on a weekday 07:30-08:45, or the home WiFi 04:00-06:00,
+  unless it came back, is on Android Auto, or the aircon is on.
 mode: restart
 
 triggers:
   - trigger: state
     entity_id: sensor.sm_f966n_wi_fi_connection
+    from: "XiaomiDorm55"
+    id: dorm
+  - trigger: state
+    entity_id: sensor.sm_f966n_wi_fi_connection
     from:
-      - "XiaomiDorm55"
       - "ASUS_55"
       - "ASUS_55_24"
-      - "TP-Link_0624"
+    id: home
 
 conditions: []
 
 actions:
   - delay: "00:01:00"
+  # The time window is checked after the hold, matching the replay.
+  - condition: or
+    conditions:
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: dorm
+          - condition: time
+            after: "07:30:00"
+            before: "08:45:00"
+            weekday: [mon, tue, wed, thu, fri]
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: home
+          - condition: time
+            after: "04:00:00"
+            before: "06:00:00"
   - condition: not
     conditions:
       - condition: state
@@ -71,7 +99,6 @@ actions:
           - "XiaomiDorm55"
           - "ASUS_55"
           - "ASUS_55_24"
-          - "TP-Link_0624"
           - "unavailable"
           - "unknown"
   - condition: state
@@ -83,3 +110,10 @@ actions:
   - action: switch.turn_on
     target:
       entity_id: switch.myhyundai_aircon
+  - action: notify.mobile_app_sm_f966n
+    data:
+      title: 차 에어컨 자동 시작
+      message: >-
+        {{ '기숙사' if trigger.id == 'dorm' else '본가' }} 출발 감지
+        ({{ trigger.from_state.state }} 끊김 1분). 차에 안 타면
+        10분 뒤 자동으로 꺼집니다.
