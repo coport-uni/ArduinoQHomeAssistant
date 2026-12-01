@@ -78,6 +78,15 @@ detection, #2 reproducibility guide, #3 WiFi + VS Code Remote-SSH,
   `unavailable`/`unknown` fall into the default branch of an
   automation whose action has a physical consequence. (from ToDo#47)
 
+- **Problem**: A failure-path test of the SD backup job passed the
+  "is the card mounted" guard and copied a 90 MB backup into /tmp.
+  **Cause**: /tmp is a tmpfs mountpoint on the board, so
+  `os.path.ismount("/tmp")` is true. **Fix**: Re-ran the test against
+  a plain directory (`mountpoint -q` first) and deleted the stray
+  copy. **Rule**: Always confirm with `mountpoint -q` that a stand-in
+  path is NOT a mountpoint before using it to test a mount guard.
+  (from ToDo 2026-12-01 weekly SD backup)
+
 ## §3. Library Quirks
 
 - **Problem**: `arduino-app-cli app ps` crashes with `panic: not
@@ -218,6 +227,29 @@ detection, #2 reproducibility guide, #3 WiFi + VS Code Remote-SSH,
   Never assume an Android automation target is stable across app
   updates; check `dumpsys package <pkg> | grep lastUpdateTime` first
   when a working recipe suddenly stops matching. (from ToDo#49)
+
+- **Problem**: `pip install -U homeassistant` on the board stopped at
+  2026.2.3 with no error, while the built-in map showed CARTO's "API
+  KEY REQUIRED" tiles that only 2026.9+ fixes. **Cause**: Every HA
+  release from 2026.3 declares `Requires-Python >=3.14.2`; pip
+  silently filters those out on the board's Python 3.13.5 venv, so
+  the venv looked up to date. **Fix**: Build a separate Python 3.14
+  venv with uv (`uv python install 3.14`, `uv venv`), install the
+  target release there, and point `home-assistant.service` at it with
+  a systemd drop-in, keeping the old venv for rollback. Several
+  dependencies (e.g. habluetooth) compile from source on aarch64 +
+  3.14, so the build takes minutes. **Rule**: Always read
+  `requires_python` on PyPI before deciding an HA venv is current --
+  "already latest" from pip only means latest for this interpreter.
+  (from ToDo 2026-12-01 HA update)
+- **Problem**: After the first start on a new venv, `assist_pipeline`,
+  `cloud` and `default_config` failed with `CancelledError`.
+  **Cause**: Their requirements (numpy, pymicro_vad) were still being
+  installed when bootstrap's stage timeout cancelled the setup.
+  **Fix**: Let the install finish, then restart HA once; all three
+  loaded. **Rule**: Never judge a fresh HA venv by its first boot's
+  setup errors; restart once after dependencies settle and judge
+  that. (from ToDo 2026-12-01 HA update)
 
 ## §4. Workflow Lessons
 
