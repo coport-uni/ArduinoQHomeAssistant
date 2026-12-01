@@ -13,7 +13,7 @@
           "action": "assert_screen"
         },
         {
-          "action": "wake"
+          "action": "ensure_home"
         },
         {
           "action": "launch_app",
@@ -25,13 +25,7 @@
           "seconds": 8
         },
         {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
+          "action": "ensure_home"
         },
         {
           "action": "tap_ratio",
@@ -73,7 +67,7 @@
       "description": "위젯의 기준시각/새로고침 영역 탭 — 최신 차량 데이터 강제 갱신. 명령이 아닌 데이터 조회이며, 차량 텔레매틱스 조회가 발생할 수 있음(사용자 승인됨).",
       "steps": [
         {
-          "action": "wake"
+          "action": "ensure_home"
         },
         {
           "action": "launch_app",
@@ -85,13 +79,7 @@
           "seconds": 8
         },
         {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
+          "action": "ensure_home"
         },
         {
           "action": "tap_ratio",
@@ -140,7 +128,7 @@
           "action": "assert_screen"
         },
         {
-          "action": "wake"
+          "action": "ensure_home"
         },
         {
           "action": "launch_app",
@@ -152,13 +140,7 @@
           "seconds": 8
         },
         {
-          "action": "home"
-        },
-        {
-          "action": "wait_focus",
-          "pattern": "Launcher",
-          "timeout": 5,
-          "optional": true
+          "action": "ensure_home"
         },
         {
           "action": "tap_ratio",

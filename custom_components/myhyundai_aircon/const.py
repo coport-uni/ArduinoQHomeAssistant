@@ -87,7 +87,9 @@ DEVICE_SCREENSHOT_PATH = "/sdcard/myhyundai_aircon_cap.png"
 DEVICE_POLL_SCREENSHOT_PATH = "/sdcard/myhyundai_aircon_poll.png"
 
 # Error codes from spec §9.3, plus E_UNKNOWN_SEQUENCE for a
-# run_sequence call naming a key the recipe does not define.
+# run_sequence call naming a key the recipe does not define, and
+# E_DEVICE_LOCKED for a secure (PIN/pattern) lock screen that ADB
+# cannot pass -- only a person at the phone can clear it.
 ERR_RECIPE_INCOMPLETE = "E_RECIPE_INCOMPLETE"
 ERR_COOLDOWN = "E_COOLDOWN"
 ERR_MIN_GAP = "E_MIN_GAP"
@@ -99,3 +101,4 @@ ERR_UNKNOWN_SCREEN = "E_UNKNOWN_SCREEN"
 ERR_TIMEOUT = "E_TIMEOUT"
 ERR_VEHICLE_FAIL = "E_VEHICLE_FAIL"
 ERR_UNKNOWN_SEQUENCE = "E_UNKNOWN_SEQUENCE"
+ERR_DEVICE_LOCKED = "E_DEVICE_LOCKED"

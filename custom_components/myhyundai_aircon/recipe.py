@@ -46,6 +46,7 @@ _ACTION_SCHEMAS: dict[str, vol.Schema] = {
     "keyevent": vol.Schema({vol.Required("key"): _KEYEVENT_NAME}),
     "wake": vol.Schema({}),
     "home": vol.Schema({}),
+    "ensure_home": vol.Schema({}),
     "launch_app": vol.Schema({vol.Required("package"): _PACKAGE_NAME}),
     "stop_app": vol.Schema({vol.Required("package"): _PACKAGE_NAME}),
     "wait_focus": vol.Schema(

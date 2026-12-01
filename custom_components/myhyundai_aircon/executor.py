@@ -22,6 +22,7 @@ from .const import (
     DEVICE_POLL_SCREENSHOT_PATH,
     DEVICE_UI_XML_PATH,
     ERR_COOLDOWN,
+    ERR_DEVICE_LOCKED,
     ERR_DEVICE_OFFLINE,
     ERR_RECIPE_INCOMPLETE,
     ERR_SCREEN_MISMATCH,
@@ -58,6 +59,11 @@ _CONTAINS_MATCH_ATTRS = {"text_contains": "text"}
 
 _WAKE_SETTLE_S = 1.0
 _HOME_FOCUS_TIMEOUT_S = 5.0
+# ensure_home rounds: each one wakes, clears overlays, presses HOME,
+# and backs out of whatever still holds focus. Two BACK presses
+# cover an app screen with one dialog on top of it.
+_RECOVERY_ROUNDS = 3
+_KEYGUARD_COMMAND = "dumpsys window | grep -m1 isKeyguardShowing="
 
 
 class SequenceError(Exception):
@@ -280,8 +286,7 @@ class SequenceExecutor:
                 ERR_COOLDOWN, "a sequence is running; skip this poll"
             )
         async with self._lock:
-            await self._step_wake()
-            await self._step_home()
+            await self._step_ensure_home()
             nodes = await self._get_nodes()
             if screenshot_path is not None:
                 await self._shell(f"screencap -p {DEVICE_POLL_SCREENSHOT_PATH}")
@@ -387,6 +392,63 @@ class SequenceExecutor:
                 return
             await asyncio.sleep(UI_POLL_INTERVAL_S)
         _LOGGER.warning("Launcher focus not confirmed after HOME")
+
+    async def _step_ensure_home(self) -> None:
+        """Bring the phone to the launcher from any recoverable state.
+
+        Covers a sleeping or dozing display, an expanded notification
+        shade, a non-secure keyguard, and an app or dialog in front.
+        A secure keyguard cannot be passed over ADB, so it fails fast
+        with its own code instead of surfacing later as a missing
+        widget node.
+
+        Raises:
+            SequenceError: E_DEVICE_LOCKED when a PIN or pattern lock
+                is up, E_UNKNOWN_SCREEN when the launcher never takes
+                focus.
+        """
+        focus = ""
+        for _ in range(_RECOVERY_ROUNDS):
+            state = await self._shell("dumpsys power | grep mWakefulness=")
+            if "Awake" not in state:
+                await self._shell("input keyevent KEYCODE_WAKEUP")
+                await asyncio.sleep(_WAKE_SETTLE_S)
+            if await self._is_keyguard_showing():
+                await self._shell("wm dismiss-keyguard")
+                await asyncio.sleep(_WAKE_SETTLE_S)
+                if await self._is_keyguard_showing():
+                    raise SequenceError(
+                        ERR_DEVICE_LOCKED,
+                        "secure lock screen is up; unlock the phone"
+                        " or set its screen lock to None",
+                    )
+            await self._shell("cmd statusbar collapse")
+            await self._shell("input keyevent KEYCODE_HOME")
+            deadline = time.monotonic() + _HOME_FOCUS_TIMEOUT_S
+            while time.monotonic() < deadline:
+                focus = await self._get_current_focus()
+                if _LAUNCHER_FOCUS_PATTERN.search(focus):
+                    return
+                await asyncio.sleep(UI_POLL_INTERVAL_S)
+            await self._shell("input keyevent KEYCODE_BACK")
+        raise SequenceError(
+            ERR_UNKNOWN_SCREEN,
+            f"launcher never took focus; last: {focus.strip()!r}",
+        )
+
+    async def _is_keyguard_showing(self) -> bool:
+        """Return whether the lock screen is currently up."""
+        return "isKeyguardShowing=true" in await self._shell(_KEYGUARD_COMMAND)
+
+    async def _get_current_focus(self) -> str:
+        """Return only the ``mCurrentFocus`` lines.
+
+        ``mFocusedApp`` can still name the launcher while the lock
+        screen or shade sits on top of it, so it must not count as
+        the launcher having focus.
+        """
+        lines = (await self._get_focus()).splitlines()
+        return "\n".join(line for line in lines if "mCurrentFocus" in line)
 
     async def _step_launch_app(self, package: str) -> None:
         await self._shell(

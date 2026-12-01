@@ -219,6 +219,28 @@ detection, #2 reproducibility guide, #3 WiFi + VS Code Remote-SSH,
   updates; check `dumpsys package <pkg> | grep lastUpdateTime` first
   when a working recipe suddenly stops matching. (from ToDo#49)
 
+- **Problem**: Every `aircon_on` from 11-26 to 11-30 failed with
+  `E_UNKNOWN_SCREEN`; the dumps held only SystemUI/AOD nodes and the
+  screenshots were black. **Cause**: A PIN screen lock had been set on
+  the automation phone. Once the screen turned off, WAKEUP + HOME
+  stopped at the keyguard, and `wm dismiss-keyguard` only raised the
+  `Bouncer`. **Fix**: `ensure_home` step that checks
+  `isKeyguardShowing` and fails fast with `E_DEVICE_LOCKED`; the
+  owner removes the PIN. **Rule**: Always check
+  `dumpsys lock_settings | grep CredentialType` when screen-level
+  failures appear on an automation phone, and never turn the screen
+  off from a probe while a PIN is set. (from ToDo 2026-12-01)
+
+- **Problem**: Wanted to turn USB debugging off so the MyHyundai app
+  stops refusing to open, while keeping "WiFi" control. **Cause**:
+  The link is legacy `adb tcpip` (adbd on :5555), which lives and
+  dies with `adb_enabled`; Android's separate "Wireless debugging"
+  uses TLS pairing that `adb_shell` 0.4.4 does not speak. **Fix**:
+  Keep USB debugging on. **Rule**: Never disable USB debugging on an
+  `adb tcpip` rig; check `settings get global adb_enabled` /
+  `adb_wifi_enabled` to tell the two modes apart. (from ToDo
+  2026-12-01)
+
 ## §4. Workflow Lessons
 
 - **Problem**: CLAUDE.md §4 requires GitHub issue/branch/PR but the repo

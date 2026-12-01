@@ -4,8 +4,11 @@ import asyncio
 
 import pytest
 
+from custom_components.myhyundai_aircon import executor as executor_module
+
 from custom_components.myhyundai_aircon.const import (
     ERR_COOLDOWN,
+    ERR_DEVICE_LOCKED,
     ERR_RECIPE_INCOMPLETE,
     ERR_SCREEN_MISMATCH,
     ERR_SESSION_EXPIRED,
@@ -296,3 +299,117 @@ async def test_await_notification_ignores_stale_records() -> None:
     with pytest.raises(SequenceError) as err:
         await executor.async_run_sequence("seq")
     assert err.value.code == ERR_TIMEOUT
+
+
+class PhoneStateFake(FakeAdbClient):
+    """Simulates the phone states ensure_home has to recover from.
+
+    Args:
+        awake: Whether the display starts awake.
+        keyguard: ``None`` for no lock screen, ``"swipe"`` for one
+            that ``wm dismiss-keyguard`` clears, ``"pin"`` for one
+            it cannot.
+        front: Window focused instead of the launcher until HOME or
+            BACK clears it, or ``None``.
+        stuck: When True, no key ever brings the launcher forward.
+    """
+
+    launcher = "com.sec.android.app.launcher/.Launcher"
+
+    def __init__(
+        self,
+        awake: bool = True,
+        keyguard: str | None = None,
+        front: str | None = None,
+        stuck: bool = False,
+    ) -> None:
+        super().__init__()
+        self.awake = awake
+        self.keyguard = keyguard
+        self.front = front
+        self.stuck = stuck
+
+    async def async_shell(self, command: str) -> str:
+        if "mWakefulness" in command:
+            self.commands.append(command)
+            state = "Awake" if self.awake else "Dozing"
+            return f"  mWakefulness={state}\n"
+        if "isKeyguardShowing" in command:
+            self.commands.append(command)
+            return f"  isKeyguardShowing={str(bool(self.keyguard)).lower()}"
+        if "mCurrentFocus" in command:
+            self.commands.append(command)
+            if self.keyguard:
+                current = "NotificationShade"
+            else:
+                current = self.front or self.launcher
+            # mFocusedApp keeps naming the launcher underneath, which
+            # is exactly what must not count as launcher focus.
+            return (
+                f"  mCurrentFocus=Window{{1 u0 {current}}}\n"
+                f"  mFocusedApp=ActivityRecord{{2 u0 {self.launcher}}}\n"
+            )
+        if command == "input keyevent KEYCODE_WAKEUP":
+            self.awake = True
+        elif command == "wm dismiss-keyguard" and self.keyguard == "swipe":
+            self.keyguard = None
+        elif command == "input keyevent KEYCODE_BACK" and not self.stuck:
+            self.front = None
+        return await super().async_shell(command)
+
+
+@pytest.fixture
+def fast_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shrink the recovery waits so failure paths finish quickly."""
+    monkeypatch.setattr(executor_module, "_HOME_FOCUS_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(executor_module, "_WAKE_SETTLE_S", 0)
+    monkeypatch.setattr(executor_module, "UI_POLL_INTERVAL_S", 0.01)
+
+
+async def test_ensure_home_wakes_and_dismisses_swipe_lock(
+    fast_recovery,
+) -> None:
+    """A dozing phone behind a swipe lock reaches the launcher."""
+    client = PhoneStateFake(awake=False, keyguard="swipe")
+    executor, _ = _make_executor([_step("ensure_home")], client)
+    assert (await executor.async_run_sequence("seq"))["result"] == "success"
+    assert "input keyevent KEYCODE_WAKEUP" in client.commands
+    assert "wm dismiss-keyguard" in client.commands
+    assert "cmd statusbar collapse" in client.commands
+
+
+async def test_ensure_home_fails_fast_on_pin_lock(fast_recovery) -> None:
+    """A secure lock raises E_DEVICE_LOCKED before any HOME press."""
+    client = PhoneStateFake(keyguard="pin")
+    executor, _ = _make_executor([_step("ensure_home")], client)
+    with pytest.raises(SequenceError) as err:
+        await executor.async_run_sequence("seq")
+    assert err.value.code == ERR_DEVICE_LOCKED
+    assert "input keyevent KEYCODE_HOME" not in client.commands
+
+
+async def test_ensure_home_backs_out_of_a_foreground_app(
+    fast_recovery,
+) -> None:
+    """An app that survives HOME is cleared by BACK next round."""
+    client = PhoneStateFake(front="com.hyundai.oneapp.kr/.MainActivity")
+    executor, _ = _make_executor([_step("ensure_home")], client)
+    assert (await executor.async_run_sequence("seq"))["result"] == "success"
+    assert "input keyevent KEYCODE_BACK" in client.commands
+
+
+async def test_ensure_home_ignores_launcher_in_focused_app(
+    fast_recovery,
+) -> None:
+    """Launcher in mFocusedApp alone is not launcher focus."""
+    client = PhoneStateFake(
+        front="NotificationShade",
+        stuck=True,
+    )
+    executor, _ = _make_executor([_step("ensure_home")], client)
+    with pytest.raises(SequenceError) as err:
+        await executor.async_run_sequence("seq")
+    assert err.value.code == ERR_UNKNOWN_SCREEN
+    assert "NotificationShade" in str(err.value)
+    backs = client.commands.count("input keyevent KEYCODE_BACK")
+    assert backs == executor_module._RECOVERY_ROUNDS
