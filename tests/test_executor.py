@@ -296,3 +296,31 @@ async def test_await_notification_ignores_stale_records() -> None:
     with pytest.raises(SequenceError) as err:
         await executor.async_run_sequence("seq")
     assert err.value.code == ERR_TIMEOUT
+
+
+async def test_await_notification_timeout_names_unmatched_text() -> None:
+    """A new push matching no marker is reported on timeout."""
+    executor, client = _make_executor([_await_step(timeout=0)])
+    client.notification_dumps = [
+        _notification_dump([]),
+        _notification_dump(
+            [("200", "원격제어에 응답이 없습니다"), ("300", "곧 종료")]
+        ),
+    ]
+    with pytest.raises(SequenceError) as err:
+        await executor.async_run_sequence("seq")
+    assert err.value.code == ERR_TIMEOUT
+    assert "원격제어에 응답이 없습니다" in str(err.value)
+    assert executor.last_notification_text == (
+        "원격제어에 응답이 없습니다 | 곧 종료"
+    )
+
+
+async def test_await_notification_timeout_without_new_push() -> None:
+    """A timeout with no new push leaves the text empty."""
+    executor, _ = _make_executor([_await_step(timeout=0)])
+    with pytest.raises(SequenceError) as err:
+        await executor.async_run_sequence("seq")
+    assert err.value.code == ERR_TIMEOUT
+    assert "unmatched" not in str(err.value)
+    assert executor.last_notification_text == ""

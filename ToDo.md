@@ -2162,3 +2162,100 @@ throughout and was never commanded.
 Note for whoever merges: this branch and
 `feature/register-new-tapo-plugs` (PR #53) both append to `ToDo.md`,
 so the second merge will conflict at EOF. Keep both blocks.
+
+## 2026-12-01 — Diagnose MyHyundai aircon failures since app 1.7.4
+
+Request: "현대 adb가 잘 작동이 안되는 것 같아. 원인이 뭘까?"
+
+Findings so far (read-only investigation, nothing changed on the rig):
+the ADB transport is healthy (ping OK, :5555 open, `adb devices`
+shows `device`). Every `aircon_on` run since 2026-11-30 ends in
+`E_TIMEOUT`, even though a MyHyundai push arrives 10-20 s after each
+widget tap and stays on screen for hours. The widget still shows
+`공조 켜기` afterwards, so climate never started. MyHyundai updated to
+1.7.4 on 2026-11-26 (`lastUpdateTime`), despite auto-update being
+meant to be off (see LP §3, the 1.6.0 entry). The `aircon_off`
+`E_UNKNOWN_SCREEN` on 12-01 is a knock-on effect: the assumed-state
+switch was ON while the car was OFF. The push text itself was not
+recovered, because the notifications were cleared at 22:02 KST.
+
+- [x] Check the ADB transport, HA logs, failure dumps and the
+      notification event log
+- [ ] Capture the exact result-push text from the next run (user
+      reads it on the phone, or one approved live `aircon_on` run
+      followed by an immediate notification dump)
+- [ ] Add the text to `success_contains` / `failure_contains` in
+      `recipes/default.json` and call `reload_recipe` (see LP §3)
+- [ ] Turn MyHyundai auto-update off again on the phone
+- [ ] Verify one ON/OFF cycle live, then record the result here and
+      add a LearnedPatterns entry
+
+Update 2026-12-01 22:46 KST -- one approved live `aircon_on` tap (raw
+ADB tap on the widget, outside HA, so no guards and no retries):
+
+- The result push arrived 28 s after the tap: title
+  `원격제어 결과 안내`, text `공조가 켜졌습니다.`. The wording is
+  unchanged, so the recipe text was never the problem.
+- `parse_package_records` + `judge_records` from the deployed
+  `notification.py` (md5 equal to the repo) judge that dump as
+  `success`. Parsing and baseline keys (ms-timestamp IDs) are fine.
+- The widget still showed `공조 켜기` right after the success push.
+  The "climate never started" reading above was wrong: in 1.7.4 the
+  widget button does not flip to `공조 끄기`, which is why
+  `aircon_off` fails with `E_UNKNOWN_SCREEN`.
+- Still unexplained: why the HA-driven runs time out although a push
+  lands inside the 60 s window. Each failed run also retried, so the
+  car may have received up to 3 ON commands per run.
+
+- [x] Capture the exact result-push text from a live run
+- [ ] Enable debug logging for `custom_components.myhyundai_aircon`
+      and reproduce one HA-driven `aircon_on` (needs user approval)
+- [ ] Fix the timeout root cause and the `aircon_off` button match for
+      1.7.4
+
+Update 2026-12-01 22:57 KST -- one approved HA-driven repro
+(`myhyundai_aircon.run_sequence` `aircon_on`, `retry_max` temporarily
+0, debug logging on, plus a 3 s USB-ADB notification watcher):
+
+- The run **succeeded** in 20.8 s: the push `공조가 켜졌습니다.` landed
+  about 4 s after the tap, and the await step matched it on the 4th
+  poll. The timeout does not reproduce under these conditions.
+- The failed runs (08:00 and 17:33 KST, both started by the
+  `away-car-aircon` automation) also got a push about 3 s after the
+  tap. Since parsing and baselines are proven fine, that push text
+  most likely did NOT contain `공조가 켜졌습니다` -- a failure or
+  variant message that the component discards without logging.
+- A new message type was seen: `곧 공조가 종료됩니다.` (the
+  climate-ending-soon notice).
+- `retry_max` was restored to 2 and the log level back to warning.
+
+- [x] Enable debug logging and reproduce one HA-driven `aircon_on`
+- [ ] Make `E_TIMEOUT` record the text of every new notification, so
+      the next real failure names its push text
+
+Update 2026-12-01 23:10 KST -- automation run history (recorder DB +
+`home-assistant.log{,.1}`). The user suspected the automation had
+stopped running; it has not. `away_car_aircon` fired 17 times in
+5 days:
+
+| When (KST)            | Outcome                                      |
+|-----------------------|----------------------------------------------|
+| 11-26 22:18 - 11-30 17:54 | every run `E_UNKNOWN_SCREEN` -- `wait_focus` saw focus `null` / `NotificationShade`, and the `공조 켜기` node was never found, so no command reached the car |
+| 11-30 21:06           | `E_UNKNOWN_SCREEN` (NotificationShade focused) |
+| 12-01 08:00, 17:33    | `E_TIMEOUT` x3 each -- a push arrived ~3 s after each tap but matched no marker |
+| 12-01 18:34, 21:50    | success                                      |
+
+Because every failure left `switch.myhyundai_aircon` off, it looked
+as if nothing ran. Two triggers fired at **03:02 KST** (11-29,
+11-30): the phone drops WiFi to `<not connected>` for ~2.5 min at
+03:00 every night, which beats the 2-minute hold. Both happened to
+fail at the widget, but a working run would have started the car
+in the middle of the night.
+
+- [x] Make `E_TIMEOUT` record the text of every new notification
+      (`executor.py`, 2 tests; 59 pass in `ha_test_venv`). Deployed
+      to the board, HA restarted, device reconnected in 32 s.
+- [ ] Decide how to stop the nightly 03:00 WiFi drop from arming
+      the car (needs user decision -- separate issue)
+- [ ] Investigate the `E_UNKNOWN_SCREEN` with NotificationShade
+      focus (separate issue)

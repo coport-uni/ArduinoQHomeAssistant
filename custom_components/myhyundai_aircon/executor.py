@@ -58,6 +58,9 @@ _CONTAINS_MATCH_ATTRS = {"text_contains": "text"}
 
 _WAKE_SETTLE_S = 1.0
 _HOME_FOCUS_TIMEOUT_S = 5.0
+# Home Assistant rejects state strings longer than 255 characters,
+# and the notification text feeds a sensor state directly.
+_NOTIFICATION_TEXT_MAX_CHARS = 255
 
 
 class SequenceError(Exception):
@@ -512,7 +515,7 @@ class SequenceExecutor:
             if verdict is not None:
                 texts = (extract_display_text(b) for b in new_blobs)
                 self.last_notification_text = next((t for t in texts if t), "")[
-                    :255
+                    :_NOTIFICATION_TEXT_MAX_CHARS
                 ]
                 if verdict == "failure":
                     raise SequenceError(
@@ -522,9 +525,26 @@ class SequenceExecutor:
                     )
                 return
             if time.monotonic() >= deadline:
+                # A push that matched neither marker set is most
+                # likely an unrecorded failure text. Surface it so the
+                # next real failure names the marker to add to the
+                # recipe instead of vanishing as a bare timeout.
+                unmatched = [
+                    text
+                    for text in (extract_display_text(b) for b in new_blobs)
+                    if text
+                ]
+                self.last_notification_text = " | ".join(unmatched)[
+                    :_NOTIFICATION_TEXT_MAX_CHARS
+                ]
+                detail = (
+                    f"; unmatched: {self.last_notification_text!r}"
+                    if unmatched
+                    else ""
+                )
                 raise SequenceError(
                     ERR_TIMEOUT,
-                    f"no result notification within {timeout} s",
+                    f"no result notification within {timeout} s{detail}",
                 )
             await asyncio.sleep(UI_POLL_INTERVAL_S)
 
