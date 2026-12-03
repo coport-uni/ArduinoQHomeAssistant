@@ -2349,3 +2349,9 @@ the lab rule is an explicit trial (see LP §4).
       1-min hold; notification marks it as a trial
 - [x] Install on the board, render the notification template
 - [ ] After a week: judge the lab trial from the notifications (#65)
+
+Follow-up (same session): "17:00 이후로 해줘 본가 출발은 어떻게
+되는거지?"
+
+- [x] Lab trial window from 17:00 (replay 16 fires, 13 real, 81 %);
+      installed on the board

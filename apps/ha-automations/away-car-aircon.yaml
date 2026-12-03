@@ -58,17 +58,18 @@
 #   window at 06:30 replays as 8 fires, 8 real, over 11 days.
 # - Four of the five misses were lab departures. Before 18:00 the lab
 #   SSID drops all day for short walks (3 of 5 drops at 17:00-18:00
-#   were not drives). After 18:00 only 3 departures were seen: 2 were
-#   drives, 1 left, came back and drove 17 min after the fire, so the
-#   10-minute aircon was already off. The lab rule is a trial; its
-#   notification says so, and it is judged after a week (issue #67).
+#   were not drives). From 17:00 the replay gives 16 fires, 13 real
+#   (81 %); the 3 misses are 17:00-17:30 walks that came back. The
+#   user chose 17:00 over 18:00 (2 of 3 clean) for recall. The lab
+#   rule is a trial; its notification says so, and it is judged after
+#   a week (issue #67).
 #
 # Install with claude_test/ha_add_automation.py --id away_car_aircon.
 alias: Car aircon on a routine departure from the dorm, home or lab
 description: >-
   Turns the vehicle aircon on one minute after the phone leaves the
   dorm WiFi on a weekday 06:30-08:45, the home WiFi 04:00-06:00, or
-  the lab WiFi after 18:00 (trial), unless it came back, is on
+  the lab WiFi after 17:00 (trial), unless it came back, is on
   Android Auto, or the aircon is on.
 mode: restart
 
@@ -116,7 +117,7 @@ actions:
           - condition: trigger
             id: lab
           - condition: time
-            after: "18:00:00"
+            after: "17:00:00"
   - condition: not
     conditions:
       - condition: state
