@@ -2355,3 +2355,12 @@ Follow-up (same session): "17:00 이후로 해줘 본가 출발은 어떻게
 
 - [x] Lab trial window from 17:00 (replay 16 fires, 13 real, 81 %);
       installed on the board
+
+Follow-up (same session): "본가는 어느 시간때이더라고 공조가 켜지도록
+해줘"
+
+Replay of home departures with no window: 5 fires, 1 real; three were
+the home router's nightly 03:00 reboot (back in 1-3 min).
+
+- [x] Home trigger at any time except 02:55-03:15 (router reboot);
+      remaining replay 2 fires, 1 real; installed on the board
