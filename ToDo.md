@@ -2324,7 +2324,28 @@ Follow-up (same session): "본가 맞아 머지도 모두 main에 반영해줘.
       on EOF conflicts; #61 -> ec56e3f, #64 -> 664632d, #66 lands
       with this entry; the #64 squash re-added the zone-exit file,
       removed again)
-- [ ] Re-install LED4 and the monitor plug from main so the board
+- [x] Re-install LED4 and the monitor plug from main so the board
       matches the merged files
-- [ ] Delete merged branches (local, remote, worktrees); leave the
+- [x] Delete merged branches (local, remote, worktrees); leave the
       unmerged fix/myhyundai-notification-text work alone
+
+## 2026-12-03 Car aircon: earlier dorm window and lab evening trial
+
+Request: "이제 이틀정도 지났는데 생각보다 공조 켜는게 잘 안된 것 같네"
+-> "A로 하고 원래 공조켜지면 알람주기로하지않았어? 연구실 출발 이번에
+시도해보자"
+
+Live check since v3 (12-02 00:33 KST): 6 car trips, 1 fire (12-02
+08:17, real, notification sent at 08:17:05), 0 false fires. Misses:
+one dorm departure at 06:53 (before the window) and four lab
+departures. Replay over 11 days (36 trips): dorm from 06:30 -> 8/8
+fires real. Lab departures after 18:00: 3 seen, 2 clean, 1 fired 17
+min early (left, came back, left again by car). Sample is small, so
+the lab rule is an explicit trial (see LP §4).
+
+- [x] Confirm the 12-02 notification was sent (notify call recorded)
+- [x] Dorm window 06:30-08:45 Mon-Fri
+- [x] Lab trial: TP-Link_0624 departure after 18:00, any day, same
+      1-min hold; notification marks it as a trial
+- [x] Install on the board, render the notification template
+- [ ] After a week: judge the lab trial from the notifications (#65)
