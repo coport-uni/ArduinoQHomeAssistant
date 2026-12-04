@@ -182,7 +182,7 @@ Two consequences that surprise R4 users most:
 | `apps/mosquitto/mosquitto.conf` | MQTT broker config (host-local listeners, nothing on the LAN) |
 | `apps/ha-dashboard/unoq-leds.yaml` | Dashboard putting the LED colour/brightness controls on the surface, installed with `claude_test/ha_add_dashboard.py` |
 | `apps/ha-automations/phone-wifi-led4.yaml` | Automation turning LED4 into a phone-WiFi indicator (blue on the dorm SSID or the family home's two ASUS SSIDs, green on `TP-Link_0624` or `WUNIST_AAA`, red on any other network or none), installed with `claude_test/ha_add_automation.py` |
-| `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon one minute after the phone leaves the dorm WiFi on a weekday 07:30-08:45 or the family home's WiFi 04:00-06:00, unless Android Auto is connected; tuned for precision by replaying 14 days of history (v3, 2026-12-02) |
+| `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon one minute after the phone leaves the dorm WiFi on a weekday 06:30-08:45, the family home's WiFi at any time but its 03:00 router reboot, or the lab WiFi after 17:00 (trial), unless Android Auto is connected; tuned for precision by replaying recorder history (v3.1, 2026-12-03) |
 | `apps/ha-backup/` | Backup layers (HA daily, weekly microSD copy via a systemd timer, GPG-encrypted snapshots) and how to restore them |
 | `backups/ha/` | GPG-encrypted config-only archive (no DB); the passphrase lives outside the repo |
 | `apps/ha-automations/myhyundai-failure-alert.yaml` | Automation pushing a notification when `sensor.myhyundai_last_result` turns `failure`, so a silently broken vehicle command path cannot go unnoticed |

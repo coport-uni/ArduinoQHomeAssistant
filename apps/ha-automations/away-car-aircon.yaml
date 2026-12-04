@@ -1,5 +1,8 @@
-# Start the car's aircon when the phone walks off the dorm or home WiFi
-# at a time of day when that departure means a drive.
+# Start the car's aircon when the phone walks off the dorm, home or lab
+# WiFi at a time of day when that departure means a drive.
+#
+# Version 3.1 (2026-12-03): the dorm window opens at 06:30 and lab
+# evening departures run as a trial (see the end of this header).
 #
 # Version 3 (2026-12-02), tuned for precision: when it fires, the user
 # should really be walking to the car. History of the trigger:
@@ -49,12 +52,31 @@
 # sensor.myhyundai_last_error, which myhyundai-failure-alert.yaml
 # pushes to the phone.
 #
+# v3.1 after two live days (6 car trips, 1 fire, 0 false fires):
+#
+# - A 06:53 dorm departure was missed by the 07:30 window. Opening the
+#   window at 06:30 replays as 8 fires, 8 real, over 11 days.
+# - Four of the five misses were lab departures. Before 18:00 the lab
+#   SSID drops all day for short walks (3 of 5 drops at 17:00-18:00
+#   were not drives). From 17:00 the replay gives 16 fires, 13 real
+#   (81 %); the 3 misses are 17:00-17:30 walks that came back. The
+#   user chose 17:00 over 18:00 (2 of 3 clean) for recall. The lab
+#   rule is a trial; its notification says so, and it is judged after
+#   a week (issue #67).
+# - Home departures run at any time on the user's request, except
+#   02:55-03:15: the home router reboots at 03:00 every night and the
+#   phone is off its WiFi for 1-3 min, which the 1-min hold cannot
+#   filter. Replay of the remaining home departures: 2 fires, 1 real
+#   (a 14-min walk on a Saturday evening was the other).
+#
 # Install with claude_test/ha_add_automation.py --id away_car_aircon.
-alias: Car aircon on a routine departure from the dorm or home
+alias: Car aircon on a routine departure from the dorm, home or lab
 description: >-
   Turns the vehicle aircon on one minute after the phone leaves the
-  dorm WiFi on a weekday 07:30-08:45, or the home WiFi 04:00-06:00,
-  unless it came back, is on Android Auto, or the aircon is on.
+  dorm WiFi on a weekday 06:30-08:45, the home WiFi at any time but its
+  03:00 reboot, or
+  the lab WiFi after 17:00 (trial), unless it came back, is on
+  Android Auto, or the aircon is on.
 mode: restart
 
 triggers:
@@ -68,6 +90,10 @@ triggers:
       - "ASUS_55"
       - "ASUS_55_24"
     id: home
+  - trigger: state
+    entity_id: sensor.sm_f966n_wi_fi_connection
+    from: "TP-Link_0624"
+    id: lab
 
 conditions: []
 
@@ -81,16 +107,25 @@ actions:
           - condition: trigger
             id: dorm
           - condition: time
-            after: "07:30:00"
+            after: "06:30:00"
             before: "08:45:00"
             weekday: [mon, tue, wed, thu, fri]
       - condition: and
         conditions:
           - condition: trigger
             id: home
+          # Any time except the router's nightly reboot: after > before
+          # makes HA wrap the window past midnight.
           - condition: time
-            after: "04:00:00"
-            before: "06:00:00"
+            after: "03:15:00"
+            before: "02:55:00"
+      # No "before": the window runs to midnight.
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: lab
+          - condition: time
+            after: "17:00:00"
   - condition: not
     conditions:
       - condition: state
@@ -99,6 +134,7 @@ actions:
           - "XiaomiDorm55"
           - "ASUS_55"
           - "ASUS_55_24"
+          - "TP-Link_0624"
           - "unavailable"
           - "unknown"
   - condition: state
@@ -114,6 +150,7 @@ actions:
     data:
       title: 차 에어컨 자동 시작
       message: >-
-        {{ '기숙사' if trigger.id == 'dorm' else '본가' }} 출발 감지
+        {{ {'dorm': '기숙사', 'home': '본가'}.get(trigger.id,
+        '연구실 (시험 중)') }} 출발 감지
         ({{ trigger.from_state.state }} 끊김 1분). 차에 안 타면
         10분 뒤 자동으로 꺼집니다.
