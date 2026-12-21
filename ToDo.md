@@ -2243,3 +2243,28 @@ Update 2026-12-02 KST -- user removed the PIN and chose option A
       `test_recipe` asserts its absence; guide §6/§8 updated. Live:
       `reload_recipe` + `switch.turn_off` logged the warning, ran no
       sequence, and left the switch `off` with no error.
+
+## 2026-12-21 Lock the car one minute after leaving its WiFi
+
+Request: "내가 차 wifi 에서 1분만 끊어지면 차량을 잠구는 자동화를 만들고
+싶어" -> "진행해줘" (live lock test approved; lock even if a passenger
+stays inside).
+
+Replay 12-17..12-21: the car WiFi (wirelessdongle_3aae) dropped 16
+times, each within 0-40 s of Android Auto turning off (ignition off).
+A 1-min hold skips the two 0.2-0.3 min reconnects (restarts); three
+5-9 min stops would lock, as intended. The widget's doors_locked
+sensor is stale between refreshes, so the lock is always sent.
+
+Stacked on fix/myhyundai-phone-recovery (#62): the board runs that
+recipe, and the new sequence goes into the same file.
+
+- [x] Recipe: door_lock sequence tapping the widget's 문 잠금 button
+- [x] Live lock test with the car parked: confirm popup (or none) and
+      the success push text; put it into success_contains (no popup,
+      "문이 잠겼습니다.", attempt 1, 32.9 s)
+- [x] Automation: lock 1 min after the phone leaves the car WiFi,
+      unless it came back, Android Auto is on, or the phone state is
+      unavailable/unknown; push a notification on every lock
+- [x] Failures reach the phone through myhyundai-failure-alert.yaml
+- [ ] Issue, PR (base fix/myhyundai-phone-recovery), README, guide

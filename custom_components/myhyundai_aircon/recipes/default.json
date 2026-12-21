@@ -120,6 +120,63 @@
           "timeout": 25
         }
       ]
+    },
+    "door_lock": {
+      "description": "홈 화면 위젯의 문 잠금 버튼 탭. 공조 켜기와 같은 위젯 경로를 쓴다. 2026-12-21 실기기 실행으로 확정(확인 팝업 없음, 1회차 성공 32.9초, 성공 알림 '문이 잠겼습니다.'). 실패 문구(U6)는 아직 미관찰이라 비워 둠 — 실패 시 E_TIMEOUT으로 판정된다.",
+      "steps": [
+        {
+          "action": "assert_screen"
+        },
+        {
+          "action": "ensure_home"
+        },
+        {
+          "action": "launch_app",
+          "package": "com.hyundai.oneapp.kr",
+          "optional": true
+        },
+        {
+          "action": "sleep",
+          "seconds": 8
+        },
+        {
+          "action": "ensure_home"
+        },
+        {
+          "action": "tap_ratio",
+          "x": 0.5,
+          "y": 0.52,
+          "optional": true
+        },
+        {
+          "action": "sleep",
+          "seconds": 1
+        },
+        {
+          "action": "wait_node",
+          "match": {
+            "content_desc": "문 잠금",
+            "package": "com.hyundai.oneapp.kr"
+          },
+          "timeout": 5
+        },
+        {
+          "action": "tap_node",
+          "match": {
+            "content_desc": "문 잠금",
+            "package": "com.hyundai.oneapp.kr"
+          },
+          "timeout": 5
+        },
+        {
+          "action": "await_notification",
+          "success_contains": [
+            "문이 잠겼습니다"
+          ],
+          "failure_contains": [],
+          "timeout": 60
+        }
+      ]
     }
   }
 }
