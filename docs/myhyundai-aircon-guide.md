@@ -222,8 +222,13 @@ real device, never guessed):
     string into `login_markers` so runs fail fast with
     `E_SESSION_EXPIRED` instead of timing out.
 - Widget button reference (1.7.4, from the 2026-12-01 dump):
-  `공조 켜기`, `문 잠금`, `충전 시작`, `충전 종료` — door lock and
-  charging sequences can be added the same way.
+  `공조 켜기`, `문 잠금`, `충전 시작`, `충전 종료` — charging
+  sequences can be added the same way.
+- `door_lock` (added 2026-12-21) taps `문 잠금` through the same
+  widget path as `aircon_on`. First live run: no confirm popup,
+  success push `문이 잠겼습니다.`, 32.9 s. Run it with
+  `myhyundai_aircon.run_sequence` (`sequence: door_lock`); it goes
+  through the same guards and retries as the switch.
 
 ## 9. Operational caveats (spec §15)
 

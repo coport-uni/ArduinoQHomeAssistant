@@ -1,0 +1,68 @@
+# Lock the car when the phone has been off the car's WiFi for a minute.
+#
+# The car's WiFi (wirelessdongle_3aae) lives only while the ignition
+# is on: over 12-17..12-21 it dropped 16 times, each within 0-40 s of
+# Android Auto turning off. A drop is therefore "ignition off", and a
+# minute without it means the driver walked away.
+#
+# The minute filters restarts: twice the phone was back on the car
+# WiFi within 0.2-0.3 min. Short stops of 5-9 min (three seen) lock
+# too, which is the point. A passenger left inside gets locked in as
+# well; the user accepted that (2026-12-21).
+#
+# Unlike the aircon automation, landing on the dorm or home WiFi does
+# not stop the lock: the car is parked next to those buildings, so
+# the phone often reaches them inside the minute.
+#
+# binary_sensor.myhyundai_doors_locked is read from the widget and
+# only refreshes with it, so it is stale right after parking; the lock
+# is sent every time. Locking a locked car is harmless.
+#
+# The door_lock recipe sequence taps the widget's 문 잠금 button and
+# waits for the push "문이 잠겼습니다." (first live run 2026-12-21:
+# no popup, 32.9 s). It runs through the same coordinator as the
+# aircon switch -- cooldown, battery floor, retries -- and a failure
+# lands in sensor.myhyundai_last_result, which
+# myhyundai-failure-alert.yaml pushes to the phone. A failed run
+# raises, so the success notification below is skipped.
+#
+# Install with claude_test/ha_add_automation.py --id car_door_lock.
+alias: Lock the car after leaving its WiFi
+description: >-
+  Locks the car one minute after the phone leaves the car WiFi,
+  unless it came back, Android Auto is on, or the phone stopped
+  reporting.
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: sensor.sm_f966n_wi_fi_connection
+    from: "wirelessdongle_3aae"
+
+conditions: []
+
+actions:
+  - delay: "00:01:00"
+  # `unavailable`/`unknown` mean the companion app or HA stopped
+  # reporting (HA restarts show up exactly like this), not that
+  # anyone left the car.
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: sensor.sm_f966n_wi_fi_connection
+        state:
+          - "wirelessdongle_3aae"
+          - "unavailable"
+          - "unknown"
+  - condition: state
+    entity_id: binary_sensor.sm_f966n_android_auto
+    state: "off"
+  - action: myhyundai_aircon.run_sequence
+    data:
+      sequence: door_lock
+  - action: notify.mobile_app_sm_f966n
+    data:
+      title: 차 문 잠금
+      message: >-
+        차 WiFi가 끊기고 1분이 지나 문을 잠갔습니다
+        ({{ states('sensor.myhyundai_last_notification') }})

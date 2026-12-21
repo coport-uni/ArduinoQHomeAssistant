@@ -183,6 +183,7 @@ Two consequences that surprise R4 users most:
 | `apps/ha-automations/phone-wifi-led4.yaml` | Automation turning LED4 into a phone-WiFi indicator (blue on any of the three dorm SSIDs, green on `TP-Link_0624` or `WUNIST_AAA`, red on any other network or none), installed with `claude_test/ha_add_automation.py` |
 | `apps/ha-automations/away-car-aircon.yaml` | Automation starting the vehicle aircon once the phone has been off every known WiFi for two minutes |
 | `apps/ha-automations/myhyundai-failure-alert.yaml` | Automation pushing a notification when `sensor.myhyundai_last_result` turns `failure`, so a silently broken vehicle command path cannot go unnoticed |
+| `apps/ha-automations/car-door-lock.yaml` | Automation locking the car one minute after the phone leaves the car WiFi (`wirelessdongle_3aae`), unless it came back or Android Auto is on; uses the `door_lock` recipe sequence |
 | `claude_test/` | Working diagnostic scripts (subnet Tapo probe, HA onboarding/auth/registration, toggle tester) — each documented in its README |
 | `external/CommonClaude` | Shared engineering conventions (git submodule) |
 | `CLAUDE.md`, `ToDo.md`, `LearnedPatterns.md` | Project conventions, cumulative task log, and lessons learned |
